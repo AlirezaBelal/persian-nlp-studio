@@ -182,6 +182,8 @@ function start(view){
  });
 }
 const keyFor=url=>url.pathname.split('/').pop()||'index.html';
+const canonicalLink=document.querySelector('link[rel="canonical"]');
+const canonicalBase=canonicalLink?new URL('.',canonicalLink.href):null;
 window.addEventListener('pagehide',()=>{for(const {view} of views.values())cancelImport(view);});
 const initial=new URL(location.href);
 const legacy=keyFor(initial)==='index.html'&&legacyRoutes[initial.hash.slice(1)];
@@ -208,6 +210,7 @@ function navigate(url,mode){
  if(mode==='push')history.pushState(null,'',key+url.hash);
  if(mode==='replace')history.replaceState(null,'',key+url.hash);
  document.title=destination.title;
+ if(canonicalBase)canonicalLink.href=new URL(key==='index.html'?'':key,canonicalBase).href;
  document.querySelectorAll('nav a').forEach(a=>{
   const href=new URL(a.href);
   if(!href.hash&&keyFor(href)===key)a.setAttribute('aria-current','page');

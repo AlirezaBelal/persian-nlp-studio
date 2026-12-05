@@ -39,7 +39,9 @@ try{
    assert.equal(typeof payload.words,'number');
    await page.locator('nav a[href="compare.html"]').click();
    await page.waitForURL(/compare\.html/);
+   assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),'https://alirezabelal.ir/persian-nlp-studio/compare.html');
    await page.goBack();
+   assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),'https://alirezabelal.ir/persian-nlp-studio/analyze.html');
    assert.match(await page.locator('#text').inputValue(),/باران/);
    await page.locator('#text').fill('متن '.repeat(5000));
    const start=Date.now();await page.locator('#run').click();
