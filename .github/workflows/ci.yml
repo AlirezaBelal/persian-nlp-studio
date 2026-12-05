@@ -1,36 +1,42 @@
 name: Product checks
-
 on:
   push:
     branches: [master]
   pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   source:
     name: Offline JavaScript unit and structure tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Initialize and verify reviewed skill text
-        run: |
-          node scripts/setup-codex-skills.mjs --init
-          node scripts/setup-codex-skills.mjs
-          node scripts/setup-codex-skills.mjs --check
-      - run: npm run check
-      - run: npm test
-      - name: Validate optional skills bootstrap syntax (do not execute)
-        run: bash -n scripts/setup-codex-skills.sh
-
+      - run: npm run check && npm test
+  pages:
+    name: Pages verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/pages-manifest.mjs _site
   browser:
-    name: Chromium desktop and mobile smoke tests
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: chromium
+            label: Chromium desktop and mobile smoke tests
+          - engine: firefox
+            label: Firefox desktop and mobile smoke tests
+          - engine: webkit
+            label: WebKit desktop and mobile smoke tests
+    name: ${{ matrix.label }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -38,9 +44,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install CI-only Playwright
-        run: npm install --no-save --no-package-lock --ignore-scripts '@playwright/test@1.56.1' '@axe-core/playwright@4.14.0'
-      - name: Install browser
-        run: npx playwright install --with-deps chromium
-      - name: Verify real browser UI
-        run: npx playwright test --config=playwright.config.mjs
+      - run: npm install --no-save --no-package-lock --ignore-scripts 'playwright@1.56.1' '@axe-core/playwright@4.14.0'
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node scripts/serve-product.mjs &
+      - run: node browser/product.mjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: textnama-${{ matrix.engine }}-${{ github.run_attempt }}
+          path: browser-evidence

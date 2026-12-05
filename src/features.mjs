@@ -1,11 +1,4 @@
-/**
- * Independent, deterministic Persian text tools.
- *
- * No third-party restricted source, pretrained weights, medical regulatory
- * datasets, personal information or unlicensed scraped corpora are included.
- * These are explainable lexical utilities, NOT validated ML predictors.
- */
-import { normalizePersian, tokenize, wordFrequencies } from "./engine.mjs";
+import { normalizePersian, tokenize, wordFrequencies, splitSentences } from "./engine.mjs";
 
 const lower = (s) => normalizePersian(s).toLocaleLowerCase("fa");
 const MAX = 20000;
@@ -32,9 +25,12 @@ export function corpusExplorer(input, query, limit = 10) {
   }
   const words = tokenize(text).map(x => x.toLocaleLowerCase("fa"));
   const pairs = new Map();
-  for (let i = 0; i + 1 < words.length; i++) {
-    const pair = words[i] + " " + words[i + 1];
-    pairs.set(pair, (pairs.get(pair) ?? 0) + 1);
+  for (const sentence of sentences(text)) {
+    const tokens = tokenize(sentence).map(word => word.toLocaleLowerCase("fa"));
+    for (let i=1;i<tokens.length;i++) {
+      const pair = tokens[i-1] + " " + tokens[i];
+      pairs.set(pair,(pairs.get(pair)??0)+1);
+    }
   }
   const bigrams = [...pairs].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fa"))
     .slice(0, 8).map(([phrase, occurrences]) => ({ phrase, occurrences }));
@@ -62,103 +58,6 @@ export function heKasrehReview(input) {
   }
   candidates.sort((a,b) => a.position - b.position);
   return { candidates: candidates.slice(0, 30), totalCandidates: candidates.length };
-}
-
-// Independently selected GENERIC SPELLINGS ONLY. This is a tiny local demo list,
-// NOT a medicine database, verified synonym ontology, or treatment guide.
-export const genericNames = Object.freeze([
-  { fa: "استامینوفن", en: "Paracetamol", aliases: ["Acetaminophen", "پاراستامول"] },
-  { fa: "ایبوپروفن", en: "Ibuprofen", aliases: [] },
-  { fa: "آموکسی‌سیلین", en: "Amoxicillin", aliases: ["آموکسی سیلین"] },
-  { fa: "متفورمین", en: "Metformin", aliases: [] },
-  { fa: "سرترالین", en: "Sertraline", aliases: [] },
-  { fa: "پروپرانولول", en: "Propranolol", aliases: [] },
-  { fa: "گاباپنتین", en: "Gabapentin", aliases: [] },
-  { fa: "لوراتادین", en: "Loratadine", aliases: [] },
-  { fa: "امپرازول", en: "Omeprazole", aliases: [] },
-  { fa: "سیتریزین", en: "Cetirizine", aliases: [] },
-  { fa: "فلوکستین", en: "Fluoxetine", aliases: [] },
-  { fa: "آزیترومایسین", en: "Azithromycin", aliases: [] },
-  { fa: "دیکلوفناک", en: "Diclofenac", aliases: [] },
-  { fa: "ناپروکسن", en: "Naproxen", aliases: [] },
-  { fa: "آسپرین", en: "Aspirin", aliases: [] },
-  { fa: "پنی‌سیلین", en: "Penicillin", aliases: ["پنی سیلین"] }
-]);
-
-function canonical(value) {
-  return lower(value).replace(/[\s\u200c_\-.]+/gu, "");
-}
-
-export function editDistance(a, b) {
-  const aa = Array.from(a), bb = Array.from(b);
-  let prev = Array.from({ length: bb.length + 1 }, (_, i) => i);
-  for (let i = 0; i < aa.length; i++) {
-    const next = [i + 1];
-    for (let j = 0; j < bb.length; j++) {
-      next[j + 1] = Math.min(
-        next[j] + 1, prev[j + 1] + 1,
-        prev[j] + (aa[i] === bb[j] ? 0 : 1)
-      );
-    }
-    prev = next;
-  }
-  return prev[bb.length];
-}
-
-export function medicineNameLookup(query, limit = 6) {
-  if (typeof query !== "string" || query.length > 100) throw new RangeError("Query must be <=100 characters");
-  if (!Number.isInteger(limit) || limit < 1 || limit > 16) throw new RangeError("Invalid limit");
-  const q = canonical(query);
-  if (Array.from(q).length < 2) return [];
-  return genericNames.flatMap(item => {
-    const terms = [item.fa, item.en, ...item.aliases].map(canonical);
-    let score = 0, matchType = "";
-    for (const term of terms) {
-      if (q === term) { score = 100; matchType = "تطبیق دقیق"; break; }
-      if (q.length >= 3 && term.startsWith(q) && score < 94) { score = 94; matchType = "پیشوند"; }
-      else if (q.length >= 4 && term.includes(q) && score < 87) { score = 87; matchType = "تطبیق جزئی"; }
-      else if (q.length >= 5) {
-        const similarity = 1 - editDistance(q,term) / Math.max(Array.from(q).length,Array.from(term).length);
-        if (similarity >= 0.70 && Math.round(similarity * 80) > score) {
-          score = Math.round(similarity * 80); matchType = "شباهت املایی";
-        }
-      }
-    }
-    return score ? [{ fa: item.fa, en: item.en, score, matchType }] : [];
-  }).sort((a,b) => b.score - a.score || a.fa.localeCompare(b.fa,"fa")).slice(0,limit);
-}
-
-const positiveWords = new Set(["خوب","عالی","زیبا","جذاب","دلنشین","درخشان","موفق","روان","لذت‌بخش","دوست‌داشتنی","قوی","شاد","امیدبخش","خوشایند","آرام"]);
-const negativeWords = new Set(["بد","ضعیف","افتضاح","کسل‌کننده","خسته‌کننده","نامناسب","ناراحت","ناموفق","آزاردهنده","کند","خسته","بی‌کیفیت","بی‌معنا","ناامیدکننده","ترسناک"]);
-const aspects = Object.freeze({
-  all: [],
-  story: ["داستان","فیلمنامه","قصه"],
-  acting: ["بازیگری","بازیگران","بازیگر","نقش"],
-  music: ["موسیقی","آهنگ","صدا"],
-  direction: ["کارگردانی","کارگردان","ساخت"]
-});
-
-export function sentimentEvidence(input, aspect = "all") {
-  if (!Object.hasOwn(aspects, aspect)) throw new RangeError("Unknown aspect");
-  const words = tokenize(input).map(x=>x.toLocaleLowerCase("fa"));
-  const markers = aspects[aspect];
-  const areas = markers.length ? words.map((word,i)=>markers.includes(word)?i:-1).filter(i=>i>=0) : [];
-  if (markers.length && areas.length === 0) return { label:"نشانه‌ای یافت نشد",positive:0,negative:0,evidence:[],aspectFound:false };
-  const evidence = [];
-  for (let i=0;i<words.length;i++) {
-    const word=words[i];
-    if (markers.length && !areas.some(pos=>Math.abs(pos-i)<=6)) continue;
-    const originalPolarity = positiveWords.has(word) ? 1 : negativeWords.has(word) ? -1 : 0;
-    if (!originalPolarity) continue;
-    const negated = [words[i-2], words[i-1], words[i+1], words[i+2]]
-      .some(token=>token && ["نیست","نبود","نشد","نه"].includes(token));
-    const polarity = negated ? -originalPolarity : originalPolarity;
-    evidence.push({ word, polarity, negated });
-  }
-  const positive=evidence.filter(x=>x.polarity>0).length;
-  const negative=evidence.filter(x=>x.polarity<0).length;
-  const label=positive>negative?"نشانه‌های مثبت بیشتر":negative>positive?"نشانه‌های منفی بیشتر":positive?"نشانه‌های آمیخته":"نشانهٔ واژگانی یافت نشد";
-  return {label,positive,negative,evidence:evidence.slice(0,30),aspectFound:true};
 }
 
 export function poetryStructure(input) {
@@ -192,10 +91,72 @@ export function poetryStructure(input) {
   };
 }
 
-export const moduleSamples = Object.freeze({
-  corpus:"زبان فارسی از واژه‌های گوناگون ساخته شده است. زبان و واژه در کنار هم معنای تازه می‌سازند.",
-  hekasreh:"خانه ی زیبا کنار خانه‌ی قدیمی بود. خانهٔ کوچک هنوز روشن است.",
-  medicine:"acetaminophen",
-  sentiment:"داستان جذاب بود اما موسیقی ضعیف و بازیگری عالی بود.",
-  poetry:"بهار آمد و باغ از شوق بیدار\nنسیم آمد و دل شد بی‌قرار\nنفس در روشنای روز جاری\nنگاه از شوق فردا پر ز یاری"
-});
+
+export function editDistance(a, b) {
+  const aa = Array.from(a), bb = Array.from(b);
+  let prev = Array.from({ length: bb.length + 1 }, (_, i) => i);
+  for (let i = 0; i < aa.length; i++) {
+    const next = [i + 1];
+    for (let j = 0; j < bb.length; j++) {
+      next[j + 1] = Math.min(
+        next[j] + 1, prev[j + 1] + 1,
+        prev[j] + (aa[i] === bb[j] ? 0 : 1)
+      );
+    }
+    prev = next;
+  }
+  return prev[bb.length];
+}
+
+
+const positiveWords = new Set(["خوب","عالی","زیبا","جذاب","دلنشین","درخشان","موفق","روان","لذت‌بخش","دوست‌داشتنی","قوی","شاد","امیدبخش","خوشایند","آرام"]);
+const negativeWords = new Set(["بد","ضعیف","افتضاح","کسل‌کننده","خسته‌کننده","نامناسب","ناراحت","ناموفق","آزاردهنده","کند","خسته","بی‌کیفیت","بی‌معنا","ناامیدکننده","ترسناک"]);
+
+export function sentences(input) {
+  return splitSentences(normalizePersian(input));
+}
+
+const aspects={
+  all:[],story:["داستان","فیلمنامه","قصه"],acting:["بازیگری","بازیگران","بازیگر","نقش"],
+  music:["موسیقی","آهنگ","صدا"],direction:["کارگردانی","کارگردان","ساخت"]
+};
+export function evidenceFor(input,aspect="all") {
+  if(!Object.hasOwn(aspects,aspect))throw new RangeError("موضوع نامعتبر است.");
+  const markers=aspects[aspect];
+  const evidence=[];
+  const negators=new Set(['نیست','نبود','نشد','نه']);
+  for (const [sentenceIndex, sentence] of sentences(input).entries()) {
+    const words=tokenize(sentence);
+    const positions=words.flatMap((word,i)=>markers.includes(word)?[i]:[]);
+    for(const [index, word] of words.entries()){
+      if(markers.length&&!positions.some(position=>Math.abs(position-index)<=6))continue;
+      const stem=word.replace(/\u200c(?:است|ست)$/u,'');
+      const sign=positiveWords.has(stem)?1:negativeWords.has(stem)?-1:0;
+      if(!sign)continue;
+      const negation=[words[index-2],words[index-1],words[index+1],words[index+2]].find(word=>negators.has(word));
+      evidence.push({word,stem,sign:negation?-sign:sign,negation,sentenceIndex,sentence:sentence.trim()});
+    }
+  }
+  return evidence;
+}
+
+// Approved prototype subset. Persian is an attested transcription.
+export const documentedNames=[
+  {fa:'متفورمین',en:'Metformin',source:'https://atcddd.fhi.no/atc_ddd_index/?code=A10BA02',persianSource:'https://boroshor.ir/drug/metformin-hydrochloride/'},
+  {fa:'ایبوپروفن',en:'Ibuprofen',source:'https://atcddd.fhi.no/atc_ddd_index/?code=M01AE01',persianSource:'https://boroshor.ir/drug/ibuprofen/'},
+  {fa:'امپرازول',en:'Omeprazole',source:'https://atcddd.fhi.no/atc_ddd_index/?code=A02BC01',persianSource:'https://boroshor.ir/drug/omeprazole/'}
+];
+
+export function spellingMatches(input){
+  if(typeof input!=='string'||input.length>100)throw new RangeError('نام حداکثر ۱۰۰ واحد UTF-16 دارد.');
+  const spelling=value=>normalizePersian(value).toLocaleLowerCase('fa').replace(/[\s\u200c-]+/gu,'');
+  const query=spelling(input);
+  if(query.length<2)return [];
+  return documentedNames.flatMap(entry=>{
+    const names=[entry.fa,entry.en].map(spelling);
+    if(names.includes(query))return [{entry,type:'تطبیق دقیق'}];
+    if(query.length>=3&&names.some(name=>name.startsWith(query)))return [{entry,type:'تطبیق پیشوند'}];
+    if(query.length>=5&&names.some(name=>editDistance(name,query)<=1))return [{entry,type:'شباهت املایی'}];
+    return [];
+  });
+}

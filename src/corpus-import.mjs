@@ -1,3 +1,4 @@
+import { assertSafeText } from "./engine.mjs";
 /** User-owned UTF-8 text/JSONL only; no remote corpora or automatic persistence. */
 export const MAX_IMPORT_BYTES = 80000;
 export function importCorpus(bytes, format = 'text') {
@@ -17,7 +18,7 @@ export function importCorpus(bytes, format = 'text') {
       return value.text;
     }).join('\n\n');
   } else if (format !== 'text') throw new TypeError('قالب پشتیبانی نمی‌شود.');
-  if (text.includes('\0')) throw new TypeError('فایل متنی معتبر نیست.');
+  assertSafeText(text);
   if (text.length > 20000) throw new RangeError('متن باید حداکثر ۲۰٬۰۰۰ واحد UTF-16 باشد؛ بخشی از فایل را انتخاب کنید.');
   return text;
 }

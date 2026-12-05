@@ -5,10 +5,22 @@
 const TOKEN_RE = /[\p{L}\p{N}]+(?:\u200c[\p{L}\p{N}]+)*/gu;
 const MAX_CHARS = 20000;
 
+export function assertSafeText(input) {
+  if (typeof input !== "string") throw new TypeError("ورودی باید متن باشد.");
+  if (/[\0\u202a-\u202e\u2066-\u2069]/u.test(input)) throw new TypeError("ورودی دارای نویسهٔ کنترلی نامعتبر است.");
+}
+
+export function splitSentences(text) {
+  return text.split(/\n|[!?؟…]+|(?<!\p{N})\.|\.(?!\p{N})/u).filter(part => part.trim());
+}
+
 export function normalizePersian(input) {
-  if (typeof input !== "string") throw new TypeError("Expected text.");
+  assertSafeText(input);
   if (input.length > MAX_CHARS) throw new RangeError("Text exceeds 20,000 characters.");
+  if (!input.trim()) return "";
   return input
+    .replace(/\uFEFF/g, "")
+    .replace(/\u00A0/g, " ")
     .normalize("NFC")
     .replace(/\r\n?/g, "\n")
     .replace(/[\u064b-\u065f\u0670\u06d6-\u06ed]/g, "")
@@ -52,7 +64,7 @@ export function analyzeText(input) {
     words: words.length,
     uniqueWords: new Set(normalizedWords).size,
     sentences: normalized.trim()
-      ? normalized.split(/[.!؟?…]+/u).filter(piece => piece.trim()).length
+      ? splitSentences(normalized).length
       : 0,
     lines: nonEmptyLines.length,
     paragraphs: normalized.trim()
@@ -72,7 +84,7 @@ export function compareTexts(left, right) {
     leftUnique: leftWords.size,
     rightUnique: rightWords.size,
     sharedCount: shared.length,
-    overlapPercent: union ? Math.round((shared.length / union) * 100) : 0,
+    overlapPercent: leftWords.size && rightWords.size ? Math.round((shared.length / union) * 100) : null,
     sharedWords: shared.slice(0, 40)
   };
 }
@@ -90,7 +102,7 @@ export function phraseOccurrences(text, phrase) {
   return found;
 }
 
-export const demoText = "زبان فارسی دنیایی از واژه‌ها و معناهاست.\nپردازش متن فارسی با دقت و شفافیت آغاز می‌شود.\nاین ابزار بدون ارسال داده به سرور، واژه‌ها را می‌شمارد.";
+export const demoText = "باران آرام می‌بارد. بوی خاک در حیاط می‌پیچد. باران روی برگ‌ها می‌نشیند.";
 
 /** An aggregate-only export: never include source text, tokens, or word frequencies. */
 export function exportableMetrics(analysis) {

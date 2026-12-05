@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 const root=new URL('../',import.meta.url);
 test('release assets include original SVGs and the full bundled font license',()=>{
-  const flow=readFileSync(new URL('.github/workflows/pages.yml',root),'utf8');
+  const flow=readFileSync(new URL('scripts/pages-manifest.mjs',root),'utf8');
   for(const path of ['assets/brand/textnema.svg','assets/icons.svg','assets/fonts/OFL-Vazirmatn.txt']){
     assert.ok(existsSync(new URL(path,root)),path);
     assert.ok(flow.includes(path),'Missing Pages asset '+path);
