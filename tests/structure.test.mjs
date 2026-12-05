@@ -37,3 +37,14 @@ test('in-memory navigation templates match every direct HTML route',async()=>{
   assert.equal(views[name+'.html'].title,html.match(/<title>(.*?)<\/title>/)[1]);
  }
 });
+
+test('primary navigation excludes specialized tools while home retains all three cards',()=>{
+ const expected=['analyze.html','compare.html','corpus.html','review.html','about.html'];
+ for(const name of pages.filter(page=>page!=='tools')){
+  const html=read(name+'.html');
+  const nav=html.match(/<nav\b[^>]*>[\s\S]*?<\/nav>/)[0];
+  assert.deepEqual([...nav.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(m=>m[1]),expected);
+ }
+ const specialized=read('index.html').match(/<section id="specialized"[\s\S]*?<\/section>/)[0];
+ assert.deepEqual([...specialized.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(m=>m[1]),['verse.html','sentiment.html','generic.html']);
+});

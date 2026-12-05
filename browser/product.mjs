@@ -20,6 +20,7 @@ try{
  for(const name of ['index','analyze','compare','corpus','review','verse','sentiment','generic','about']){
   const response=await page.goto(root+name+'.html');
   assert(response.ok());
+  assert.deepEqual(await page.locator('nav a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),['analyze.html','compare.html','corpus.html','review.html','about.html']);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await shot(name+'-initial');
   if(width===320&&name==='index'){
@@ -137,9 +138,18 @@ try{
  assert.equal(await page.locator('#text').inputValue(),'');
  await page.goto(root+'tools.html#medicine');
  await page.waitForURL('**/generic.html');
- await page.locator('nav a[href="index.html#specialized"]').click();
- await page.waitForURL('**/index.html#specialized');
- assert.equal(await page.evaluate(()=>document.activeElement.id),'specialized');
+ await page.locator('a.brand').click();
+ await page.waitForURL('**/index.html');
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'main');
+ for(const route of ['verse.html','sentiment.html','generic.html']){
+  await page.locator('#specialized a[href="'+route+'"]').click();
+  await page.waitForURL('**/'+route);
+  assert.equal(await page.locator('nav a[aria-current]').count(),0);
+  await page.locator('a.brand').click();
+  await page.waitForURL('**/index.html');
+ }
+ await page.goto(root+'index.html#specialized');
+ assert.equal(await page.locator('#specialized .landing-card').count(),3);
  assert(!errors.length,errors.join('\n'));
  assert(requests.every(([method,url,data])=>method==='GET'&&url.startsWith(root)&&data===null));
  assert(await page.evaluate(async()=>localStorage.length===0&&sessionStorage.length===0&&

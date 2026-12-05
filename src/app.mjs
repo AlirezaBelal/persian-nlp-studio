@@ -210,8 +210,7 @@ function navigate(url,mode){
  document.title=destination.title;
  document.querySelectorAll('nav a').forEach(a=>{
   const href=new URL(a.href);
-  if(href.hash==='#specialized'&&(['verse.html','sentiment.html','generic.html'].includes(key)||url.hash==='#specialized'))a.setAttribute('aria-current','location');
-  else if(!href.hash&&keyFor(href)===key)a.setAttribute('aria-current','page');
+  if(!href.hash&&keyFor(href)===key)a.setAttribute('aria-current','page');
   else a.removeAttribute('aria-current');
  });
  window.scrollTo(0,0);
