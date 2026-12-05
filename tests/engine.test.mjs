@@ -50,7 +50,7 @@ test("two-text overlap uses unique lexical tokens and is symmetric", () => {
   assert.equal(a.overlapPercent, 33);
   assert.deepEqual(a.sharedWords, ["سلام"]);
   assert.equal(a.overlapPercent, b.overlapPercent);
-  assert.equal(compareTexts("", "").overlapPercent, 0);
+  assert.equal(compareTexts("", "").overlapPercent, null);
 });
 
 test("phrase matching is local, literal and case insensitive", () => {

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  corpusExplorer, heKasrehReview, medicineNameLookup, editDistance,
-  sentimentEvidence, poetryStructure, genericNames, moduleSamples
+  corpusExplorer, heKasrehReview, spellingMatches, editDistance,
+  evidenceFor, poetryStructure, documentedNames
 } from "../src/features.mjs";
 
 test("corpus concordance counts occurrences and shows safe bounded contexts",()=>{
@@ -31,40 +31,37 @@ test("he-kasreh does not silently classify correct prose as incorrect",()=>{
   const r=heKasrehReview("این جمله هیچ شکل خاصی ندارد.");
   assert.equal(r.totalCandidates,0);
 });
-test("medicine local generic-name list contains only spelling data",()=>{
-  assert.ok(genericNames.length>=12);
-  for(const x of genericNames)assert.deepEqual(Object.keys(x).sort(),["aliases","en","fa"]);
+test("the public spelling catalog contains only names with bilingual evidence",()=>{
+  assert.equal(documentedNames.length,3);
+  assert(documentedNames.every(row=>row.source && row.persianSource));
+  assert.deepEqual(spellingMatches("Acetaminophen"),[]);
+  assert.deepEqual(spellingMatches("استامينوفن"),[]);
 });
-test("medicine exact aliases, Persian and English forms work",()=>{
-  assert.equal(medicineNameLookup("Acetaminophen")[0].en,"Paracetamol");
-  assert.equal(medicineNameLookup("استامينوفن")[0].fa,"استامینوفن");
-  assert.equal(medicineNameLookup("متفورمين")[0].en,"Metformin");
-});
-test("medicine typo match and limits are cautious",()=>{
-  const r=medicineNameLookup("metfornin");
-  assert.equal(r[0].en,"Metformin");
-  assert.ok(r[0].score<100);
-  assert.deepEqual(medicineNameLookup("م"),[]);
-  assert.deepEqual(medicineNameLookup("notanevidencedmedicine"),[]);
-  assert.throws(()=>medicineNameLookup("a".repeat(101)),RangeError);
+test("medicine exact, prefix and spelling-only matches in Persian and English",()=>{
+  assert.equal(spellingMatches("متفورمين")[0].entry.en,"Metformin");
+  assert.equal(spellingMatches("Metformin")[0].type,"تطبیق دقیق");
+  assert.equal(spellingMatches("متف")[0].type,"تطبیق پیشوند");
+  const hit=spellingMatches("metfornin")[0];
+  assert.equal(hit.entry.en,"Metformin");
+  assert.equal(hit.type,"شباهت املایی");
+  assert(!("score" in hit));
+  assert.deepEqual(spellingMatches("م"),[]);
+  assert.deepEqual(spellingMatches("notanevidencedmedicine"),[]);
+  assert.throws(()=>spellingMatches("a".repeat(101)),RangeError);
   assert.equal(editDistance("abc","adc"),1);
 });
-test("sentiment evidence shows positive/negative markers without ML claims",()=>{
-  const x=sentimentEvidence("فیلم عالی و داستان ضعیف بود");
-  assert.equal(x.positive,1);
-  assert.equal(x.negative,1);
-  assert.equal(x.label,"نشانه‌های آمیخته");
+test("sentiment evidence shows positive and negative witnesses",()=>{
+  assert.deepEqual(evidenceFor("فیلم عالی و داستان ضعیف بود").map(x=>x.sign),[1,-1]);
 });
-test("sentiment aspect filter works and unknown aspects are rejected",()=>{
-  const x=sentimentEvidence("داستان عالی بود اما موسیقی ضعیف بود","music");
-  assert.equal(x.negative,1);
-  assert.equal(sentimentEvidence("فقط داستان خوب بود","music").aspectFound,false);
-  assert.throws(()=>sentimentEvidence("متن","unknown"),RangeError);
+test("the thematic filter preserves local evidence and rejects unknown aspects",()=>{
+  assert(evidenceFor("داستان عالی بود اما موسیقی ضعیف بود","music").some(x=>x.sign===-1));
+  assert.deepEqual(evidenceFor("فقط داستان خوب بود","music"),[]);
+  assert.throws(()=>evidenceFor("متن","unknown"),RangeError);
 });
 test("negation proximity changes signal instead of hiding it",()=>{
-  const x=sentimentEvidence("داستان خوب نیست");
-  assert.equal(x.negative,1);
-  assert.equal(x.evidence[0].negated,true);
+  const [x]=evidenceFor("داستان خوب نیست");
+  assert.equal(x.sign,-1);
+  assert.equal(x.negation,"نیست");
 });
 test("poetry metrics and tentative repeated endings",()=>{
   const r=poetryStructure("درخت بیدار\nدلم بی‌قرار\nو باز روز روشن");
@@ -80,7 +77,6 @@ test("poetry empty input is well-defined",()=>{
   assert.deepEqual(x.endings,[]);
   assert.deepEqual(x.frequentWords,[]);
 });
-test("all built-in samples are synthetic, nonempty and within size limits",()=>{
-  assert.deepEqual(Object.keys(moduleSamples).sort(),["corpus","hekasreh","medicine","poetry","sentiment"]);
-  assert.ok(Object.values(moduleSamples).every(x=>typeof x==="string" && x.length>2 && x.length<=20000));
+test("author-supplied fixtures remain independent of built-in examples",()=>{
+  assert.equal(corpusExplorer("درخت و درخت","درخت").occurrences,2);
 });

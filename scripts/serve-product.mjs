@@ -1,24 +1,8 @@
 // Development-only loopback server for the same allowlisted product files as Pages.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-const files = new Set([
-  "index.html",
-  "tools.html",
-  "styles.css",
-  "tools.css",
-  "unified.css",
-  "favicon.svg",
-  "assets/fonts/Vazirmatn-Variable.woff2",
-  "assets/fonts/OFL-Vazirmatn.txt",
-  "assets/brand/textnema.svg",
-  "assets/icons.svg",
-  "src/app.mjs",
-  "src/engine.mjs",
-  "src/tools.mjs",
-  "src/features.mjs",
-  "src/corpus-import.mjs",
-  "src/legacy-redirect.mjs",
-]);
+import { assets } from "./pages-manifest.mjs";
+const files = new Set(assets);
 const types = {
   html: "text/html; charset=utf-8",
   css: "text/css; charset=utf-8",
@@ -47,6 +31,6 @@ const server = createServer(async (request, response) => {
     response.end();
   }
 });
-server.listen(8765, "127.0.0.1", () =>
-  console.log("Product preview: http://127.0.0.1:8765"),
+server.listen(Number(process.env.TEXTNAMA_PORT ?? 8765), "127.0.0.1", () =>
+  console.log("Product preview: http://127.0.0.1:" + server.address().port),
 );

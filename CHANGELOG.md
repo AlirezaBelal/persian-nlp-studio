@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- Implement nine standalone Persian pages with the seven approved local tools.
+- Address fourteen Gate A findings and prevent cancelled imports from restoring stale text.
+- Limit generic spelling lookup to documented entries, without confidence scores.
+
 ## Unreleased — unified seven-workspace product (0.4.0)
 
 - Bring text analysis, comparison and five specialty tools into one canonical application; browser history and inputs persist while changing views.

@@ -1,61 +1,50 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {assets,pages} from '../scripts/pages-manifest.mjs';
+import {exportableMetrics,analyzeText} from '../src/engine.mjs';
+const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
-const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const script = readFileSync(new URL("../src/app.mjs", import.meta.url), "utf8");
-const config = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-
-test("the UI is an RTL static Persian document with a restrictive CSP", () => {
-  assert.match(page, /<html lang="fa" dir="rtl">/);
-  assert.match(page, /Content-Security-Policy/);
-  assert.match(page, /connect-src 'none'/);
-  assert.match(page, /script-src 'self'/);
-  assert.doesNotMatch(page, /https?:\/\/[^"'<>]+(?:\.js|\.css)/);
-  assert.match(page, /id="main-text"/);
-  assert.match(page, /id="compare-a"/);
-  assert.match(page, /id="compare-b"/);
+test('all nine independent production documents have RTL, static resources and restrictive CSP',()=>{
+ assert.equal(pages.length-1,9);
+ for(const name of pages){
+  const html=read(name+'.html');
+  assert.match(html,/<html lang="fa" dir="rtl">/);
+  assert.match(html,/connect-src 'none'/);
+  assert.match(html,/script-src 'self'/);
+  assert.doesNotMatch(html,/https?:\/\/[^"'<>]+(?:\.js|\.css)/);
+ }
+ assert.match(read('corpus.html'),/id="file"/);
+ assert.match(read('compare.html'),/id="right"/);
+ assert.match(read('sentiment.html'),/id="aspect"/);
+ assert.match(read('generic.html'),/safety/);
+});
+test('runtime has no persistence or outbound transport and the JSON schema is fixed',()=>{
+ for(const name of assets.filter(x=>x.startsWith('src/')))
+  assert.doesNotMatch(read(name),/\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage/);
+ const exported=exportableMetrics(analyzeText('متن آزمون'));
+ assert.equal(Object.keys(exported).length,8);
+ assert.equal(exported.format,'persian-nlp-studio-metrics-v1');
+ assert(!JSON.stringify(exported).includes('آزمون'));
+ assert.equal(JSON.parse(read('package.json')).private,true);
 });
 
-test("the product does not transmit entered text or bundle a fake model", () => {
-  assert.doesNotMatch(script, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage/);
-  assert.match(script, /exportableMetrics\(latestAnalysis\)/);
-  assert.equal(config.private, true);
-  assert.equal(Object.keys(config.dependencies ?? {}).length, 0);
+test('in-memory navigation templates match every direct HTML route',async()=>{
+ const {views}=await import('../src/views.mjs');
+ for(const name of pages.filter(page=>page!=='tools')){
+  const html=read(name+'.html');
+  assert.equal(views[name+'.html'].html,html.match(/<main\b.*?<\/main>/s)[0]);
+  assert.equal(views[name+'.html'].title,html.match(/<title>(.*?)<\/title>/)[1]);
+ }
 });
 
-
-test("export's source function explicitly allowlists metrics and excludes word frequencies", () => {
-  const engine = readFileSync(new URL("../src/engine.mjs", import.meta.url), "utf8");
-  const marker = engine.split("export function exportableMetrics")[1];
-  assert.ok(marker);
-  assert.doesNotMatch(marker, /topWords|rawText|originalText|tokenize\(/);
-  assert.match(marker, /Number\.isSafeInteger/);
-});
-
-test("five new tools remain self-contained, offline, and accessible", () => {
-  const toolsPage = readFileSync(new URL("../tools.html", import.meta.url), "utf8");
-  const toolsApp = readFileSync(new URL("../src/tools.mjs", import.meta.url), "utf8");
-  const toolEngine = readFileSync(new URL("../src/features.mjs", import.meta.url), "utf8");
-  const pagesFlow = readFileSync(new URL("../.github/workflows/pages.yml", import.meta.url), "utf8");
-  assert.match(toolsPage, /<html lang="fa" dir="rtl">/);
-  assert.match(toolsPage, /connect-src 'none'/);
-  assert.match(page, /id="medicine-query"/);
-  assert.match(page, /id="sentiment-aspect"/);
-  assert.match(page, /id="poetry-text"/);
-  assert.match(pagesFlow, /cp index.html tools.html styles.css tools.css unified.css/);
-  assert.match(pagesFlow, /src\/features.mjs/);
-  assert.doesNotMatch(toolsApp, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|innerHTML/);
-  assert.doesNotMatch(toolEngine, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage/);
-});
-
-test("Pages bundle includes all browser imports and retries use per-attempt artifact names", () => {
-  const pagesFlow = readFileSync(new URL("../.github/workflows/pages.yml", import.meta.url), "utf8");
-  const toolsApp = readFileSync(new URL("../src/tools.mjs", import.meta.url), "utf8");
-  const html = readFileSync(new URL("../tools.html", import.meta.url), "utf8");
-  assert.match(toolsApp, /from ["']\.\/corpus-import\.mjs["']/);
-  assert.match(pagesFlow, /src\/corpus-import\.mjs/);
-  assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /id="corpus-file"/);
-  assert.match(pagesFlow, /name: pages-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/);
-  assert.match(pagesFlow, /artifact_name: pages-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/);
+test('primary navigation excludes specialized tools while home retains all three cards',()=>{
+ const expected=['analyze.html','compare.html','corpus.html','review.html','about.html'];
+ for(const name of pages.filter(page=>page!=='tools')){
+  const html=read(name+'.html');
+  const nav=html.match(/<nav\b[^>]*>[\s\S]*?<\/nav>/)[0];
+  assert.deepEqual([...nav.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(m=>m[1]),expected);
+ }
+ const specialized=read('index.html').match(/<section id="specialized"[\s\S]*?<\/section>/)[0];
+ assert.deepEqual([...specialized.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(m=>m[1]),['verse.html','sentiment.html','generic.html']);
 });

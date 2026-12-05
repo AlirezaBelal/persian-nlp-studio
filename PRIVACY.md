@@ -1,11 +1,7 @@
-# Privacy notice / حریم خصوصی
+# Privacy
 
-All seven workspaces run locally inside the user's browser. The application has no account, server API, analytics, advertising, cookies or persistent browser storage. Text entered into analyzers, concordance, orthography review, name lookup, sentiment review or verse explorer is **not transmitted** from the app. Files selected for local TXT/JSONL corpus import are read in browser memory only and are not uploaded or persisted.
+Text, selected files and tool state stay in the current tab. In-site navigation retains drafts in memory. Clear discards the current tool's draft and cancels pending imports. Reload and restoration from the back-forward cache start a clean session. A file read already in flight cannot restore discarded text. Browser or OS recovery behavior outside the product is device-dependent.
 
-The JSON export in the main text analyzer has an explicit integer-metric allowlist. It excludes source text, word lists, extracted names and frequency words. The other modules show output only in the page and do not persist it.
+The app uses no account, analytics, persistent storage or outbound connections. The host can receive ordinary static asset requests. The analysis JSON includes seven aggregate numbers and a fixed schema identifier. Normalized text is copied only when explicitly requested. Downloaded files remain on the device.
 
-The tiny generic-name spelling list and the locally authored examples are packaged with the static app. No API-based external lookup, medical records, protected research corpus or remote model is loaded.
-
-**Host logs:** A static web host such as GitHub Pages may record standard requests for the site assets (IP address, user agent, timestamps). This is not a guarantee that loading the website uses no network. Browsers, extensions and compromised devices may have independent access to user input.
-
-**Limitations:** The generated statistics are heuristic. The medicine-name module does not provide treatment advice; sentiment evidence and poetic ending detection are not validated AI predictions.
+Historical provenance outside the public refs and evidence previously reviewed remains INCONCLUSIVE. No claim is made about deletion from historical hosting, caches or uninspected systems.
