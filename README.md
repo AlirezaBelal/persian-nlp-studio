@@ -2,7 +2,7 @@
 
 متن‌نما محیط مرور و پردازش محلی متن فارسی است. متن یا فایل خود را وارد کنید، نتیجهٔ قابل توضیح را بررسی کنید و در تحلیل متن شمارنده‌های JSON را دریافت کنید.
 
-[باز کردن متن‌نما](https://alirezabelal.github.io/persian-nlp-studio/) · [انتشار v0.6.0](https://github.com/AlirezaBelal/persian-nlp-studio/releases/tag/v0.6.0)
+[باز کردن متن‌نما](https://alirezabelal.ir/persian-nlp-studio/) · [انتشار v0.6.0](https://github.com/AlirezaBelal/persian-nlp-studio/releases/tag/v0.6.0)
 
 ## ابزارها
 
@@ -20,4 +20,4 @@
 
 برای باگ‌های عادی از [Issues](https://github.com/AlirezaBelal/persian-nlp-studio/issues) و برای مسائل امنیتی از مسیر خصوصی [SECURITY](SECURITY.md) استفاده کنید.
 
-ساختهٔ [علیرضا بلال](https://alirezabelal.github.io/). کد [MIT](LICENSE) و فونت وزیرمتن [OFL](assets/fonts/OFL-Vazirmatn.txt) است.
+ساختهٔ [علیرضا بلال](https://alirezabelal.ir/). کد [MIT](LICENSE) و فونت وزیرمتن [OFL](assets/fonts/OFL-Vazirmatn.txt) است.
