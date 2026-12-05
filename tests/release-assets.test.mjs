@@ -4,11 +4,11 @@ import { readFileSync, existsSync } from 'node:fs';
 const root=new URL('../',import.meta.url);
 test('release assets include original SVGs and the full bundled font license',()=>{
   const flow=readFileSync(new URL('scripts/pages-manifest.mjs',root),'utf8');
-  for(const path of ['assets/brand/textnema.svg','assets/icons.svg','assets/fonts/OFL-Vazirmatn.txt']){
+  for(const path of ['assets/brand/textnema.svg','assets/fonts/OFL-Vazirmatn.txt']){
     assert.ok(existsSync(new URL(path,root)),path);
     assert.ok(flow.includes(path),'Missing Pages asset '+path);
   }
-  for(const path of ['favicon.svg','assets/brand/textnema.svg','assets/icons.svg']){
+  for(const path of ['favicon.svg','assets/brand/textnema.svg']){
     const svg=readFileSync(new URL(path,root),'utf8');
     assert.match(svg,/<svg[^>]+xmlns="http:\/\/www.w3.org\/2000\/svg"/);
     assert.doesNotMatch(svg,/<script|<foreignObject|onload=|https?:\/\/(?!www.w3.org)/i);

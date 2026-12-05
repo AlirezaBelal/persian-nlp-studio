@@ -5,7 +5,7 @@ export const pages=['index','analyze','compare','corpus','review','verse','senti
 export const assets=[
   ...pages.map(name=>name+'.html'),
   'styles.css','favicon.svg','assets/fonts/Vazirmatn-Variable.woff2',
-  'assets/fonts/OFL-Vazirmatn.txt','assets/brand/textnema.svg','assets/icons.svg',
+  'assets/fonts/OFL-Vazirmatn.txt','assets/brand/textnema.svg',
   'src/app.mjs','src/engine.mjs','src/features.mjs','src/views.mjs',
   'src/corpus-import.mjs','src/legacy-redirect.mjs',
 ];

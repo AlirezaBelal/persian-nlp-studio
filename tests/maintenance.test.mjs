@@ -18,6 +18,6 @@ test('public landing, README and maintainer guidance stay product-oriented',()=>
  assert.doesNotMatch(read('index.html'),/دانشگاه|دانشجویی|درس پردازش زبان/);
  assert.doesNotMatch(read('README.md'),/university|coursework|class assignments/i);
  assert.match(read('README.md'),/MAINTENANCE\.md/);
- assert.match(read('AGENTS.md'),/npm run check/);
- assert.match(read('AGENTS.md'),/npm test/);
+ assert.match(read('MAINTENANCE.md'),/npm run check/);
+ assert.match(read('MAINTENANCE.md'),/npm test/);
 });
